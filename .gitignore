@@ -1,0 +1,4 @@
+.DS_Store
+
+# everything the notebooks write: tables, figures, and the ABM's PhysiCellModelManager.jl project
+/notebook_out/

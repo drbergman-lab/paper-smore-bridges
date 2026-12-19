@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ic_cells>
+  <cell_patches name="default">
+    <patch_collection type="disc">
+      <patch ID="1" placement="hexagonal">
+        <x0>0.0</x0>
+        <y0>0.0</y0>
+        <z0>0.0</z0>
+        <radius>140.0</radius>
+        <spacing>70.0</spacing>
+        <normal>0,0,1</normal>
+      </patch>
+    </patch_collection>
+  </cell_patches>
+</ic_cells>

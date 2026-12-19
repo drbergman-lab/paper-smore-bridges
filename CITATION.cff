@@ -1,0 +1,17 @@
+# TODO before release: replace every value marked TODO.
+cff-version: 1.2.0
+message: "If you use these notebooks, please cite the paper (see preferred-citation)."
+title: "TODO: title of the software archive"
+type: software
+authors:
+  - name: "TODO: authors"
+license: MIT
+repository-code: "https://github.com/drbergman-lab/paper-smore-bridges"
+doi: "TODO: archive DOI"
+preferred-citation:
+  type: article
+  title: "TODO: paper title"
+  authors:
+    - name: "TODO: authors"
+  journal: "Bulletin of Mathematical Biology"
+  doi: "TODO: paper DOI"
