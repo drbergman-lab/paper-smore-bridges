@@ -1,6 +1,6 @@
 # This file is machine-generated - editing it directly is not advised
 
-julia_version = "1.13.4"
+julia_version = "1.13.5"
 manifest_format = "2.1"
 project_hash = "87f75e6af04eb4c00183dd6b939e176c7bf47f15"
 
@@ -1598,7 +1598,7 @@ version = "1.0.0"
 [[deps.LibCURL_jll]]
 deps = ["Artifacts", "CompilerSupportLibraries_jll", "LibSSH2_jll", "Libdl", "OpenSSL_jll", "Zlib_jll", "Zstd_jll", "nghttp2_jll"]
 uuid = "deac9b47-8bc7-5906-a0fe-35ac56dc84c0"
-version = "8.22.0+0"
+version = "8.23.0+0"
 
 [[deps.LibGit2]]
 deps = ["LibGit2_jll", "NetworkOptions", "Printf", "SHA"]
@@ -1864,7 +1864,7 @@ version = "0.3.4"
 
 [[deps.MozillaCACerts_jll]]
 uuid = "14a3606d-f60d-562e-9121-12d972cd8159"
-version = "2026.11.5"
+version = "2026.12.3"
 
 [[deps.MsgPack]]
 deps = ["Serialization"]
@@ -2014,7 +2014,7 @@ version = "5.0.14+0"
 [[deps.OpenSSL_jll]]
 deps = ["Artifacts", "Libdl"]
 uuid = "458c3c95-2e84-50aa-8efc-19380b2a3a95"
-version = "3.5.8+0"
+version = "3.5.10+0"
 
 [[deps.OpenSpecFun_jll]]
 deps = ["Artifacts", "CompilerSupportLibraries_jll", "JLLWrappers", "Libdl"]
@@ -2097,7 +2097,7 @@ version = "2.0.3"
 [[deps.PCRE2_jll]]
 deps = ["Artifacts", "Libdl"]
 uuid = "efcefdf7-47ab-520b-bdef-62a2eaa19f15"
-version = "10.47.0+0"
+version = "10.49.1+0"
 
 [[deps.PDMats]]
 deps = ["LinearAlgebra", "SparseArrays", "SuiteSparse"]
@@ -2788,17 +2788,17 @@ version = "0.1.6"
 
 [[deps.Smore]]
 deps = ["Reexport", "SmoreBase", "SmoreFit", "SmoreGSA"]
-git-tree-sha1 = "7393c0222860800ad39683d86292165da505cf47"
+git-tree-sha1 = "f7923f18a8d51256c1531e1f4a233b2cbc69f954"
 registries = "BergmanLabRegistry"
 uuid = "23b2bb2a-7f74-494c-9af6-5faea0e0a514"
-version = "0.9.0"
+version = "0.10.0"
 
 [[deps.SmoreBase]]
 deps = ["Distributions", "ForwardDiff", "Interpolations", "LinearAlgebra", "Optimization", "OptimizationOptimJL", "QuasiMonteCarlo", "Random", "Statistics"]
-git-tree-sha1 = "683d2864eaaa4dcf267c8a66341633ffce1c992b"
+git-tree-sha1 = "523daadf0144ed2e140747680f23d0b4705f0452"
 registries = "BergmanLabRegistry"
 uuid = "5c232813-7b28-4e6f-a96c-e027eca8fd3b"
-version = "0.5.2"
+version = "0.6.0"
 
     [deps.SmoreBase.extensions]
     SmoreBaseOrdinaryDiffEqExt = "OrdinaryDiffEq"
@@ -2812,17 +2812,17 @@ version = "0.5.2"
 
 [[deps.SmoreFit]]
 deps = ["Distributions", "SmoreBase", "Statistics"]
-git-tree-sha1 = "8229bb5d436cd84d3c10712a93582edb4830f675"
+git-tree-sha1 = "f872d0488239b223fcf763db69f1c95dce865acd"
 registries = "BergmanLabRegistry"
 uuid = "3e3f2270-f616-47a3-a2d7-3d5e12f50e92"
-version = "0.8.0"
+version = "0.9.0"
 
 [[deps.SmoreGSA]]
 deps = ["Distributions", "GlobalSensitivity", "Random", "SmoreBase"]
-git-tree-sha1 = "56a55c5d6dad4527699d4e1ce72db49a35e98b83"
+git-tree-sha1 = "3629cf001e9a9bb62a85f66edee13b481b67b748"
 registries = "BergmanLabRegistry"
 uuid = "2c631fec-d58f-4fb9-82f2-11ad836cc5aa"
-version = "0.5.0"
+version = "0.6.0"
 weakdeps = ["RecipesBase"]
 
     [deps.SmoreGSA.extensions]
@@ -3399,12 +3399,12 @@ version = "1.6.0+0"
 [[deps.Zlib_jll]]
 deps = ["Libdl"]
 uuid = "83775a58-1f1d-513f-b197-d71354ab007a"
-version = "1.3.2+0"
+version = "1.4.0+0"
 
 [[deps.Zstd_jll]]
 deps = ["CompilerSupportLibraries_jll", "Libdl"]
 uuid = "3161d3a3-bdf6-5164-811a-617609db77b4"
-version = "1.5.7+1"
+version = "1.6.0+1"
 
 [[deps.aws_c_auth_jll]]
 deps = ["Artifacts", "JLLWrappers", "Libdl", "aws_c_cal_jll", "aws_c_http_jll", "aws_c_sdkutils_jll"]

@@ -166,7 +166,7 @@ The accepted set is compared with two reference answers, both computed in `commo
 brute = paper.bruteForce(grid_data, data);
 
 # ╔═╡ 0000001c-7a1c-4d2e-8b5f-000000000000
-cr = paper.crOverlap(problem, fit, post.data_problem, post.data_profiles.fit_result);
+cr = paper.crOverlap(problem, fit, post.data_problem, post.data_profiles);
 
 # ╔═╡ 0000001d-7a1c-4d2e-8b5f-000000000000
 case = paper.compare("round"; cm_sample, problem_grid = problem, fit, uq, problem_data = post.data_problem,
