@@ -37,7 +37,7 @@ Other files:
 
 ## Requirements
 
-- Julia 1.13.4, the version `notebooks/Manifest.toml` was resolved with.
+- Julia 1.13.5, the version `notebooks/Manifest.toml` was resolved with.
 - The General registry and the BergmanLabRegistry, which holds the Smore packages and PhysiCellModelManager.jl. In a Julia session:
 
   ```julia
