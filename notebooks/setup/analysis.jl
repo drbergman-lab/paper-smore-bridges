@@ -24,16 +24,16 @@ end
 ############ confidence region (CR) overlap ############
 
 """
-    crOverlap(problem_grid, fit_grid, problem_data, fit_data) -> (scores, information_data)
+    crOverlap(problem_grid, fit_grid, problem_data, data_profiles) -> (scores, information_data)
 
 The confidence region (CR) overlap score of every grid point: the Jaccard index of its joint 95% confidence region
 in SM-parameter space and the data's, on a 2600 × 2000 lattice over the prior range. This is the best a
-region-overlap method can do.
+region-overlap method can do. `data_profiles` is the data's `ProfileLikelihoodResult`, which holds the data's fit.
 """
-function crOverlap(problem_grid, fit_grid, problem_data, fit_data)
+function crOverlap(problem_grid, fit_grid, problem_data, data_profiles)
 	lattice = smLattice(problem_grid)
 	bank = smBank(problem_grid, lattice)
-	cells = findall(regionMask(bank, problem_data, fit_data, 1))
+	cells = findall(regionMask(bank, problem_data, 1, data_profiles.log_likelihood))
 	n = n_cm_param_sets(problem_grid.data)
 	intersection = zeros(Int, n)
 	Threads.@threads for k in 1:n
@@ -43,10 +43,10 @@ function crOverlap(problem_grid, fit_grid, problem_data, fit_data)
 	end
 	scores = zeros(n)
 	for k in findall(>(0), intersection)     # a grid point with no cell in the data's region scores 0
-		area = count(regionMask(bank, problem_grid, fit_grid, k))
+		area = count(regionMask(bank, problem_grid, k, -fit_grid.errors[k]))
 		scores[k] = intersection[k] / (area + length(cells) - intersection[k])
 	end
-	return (scores = scores, information_data = dataInformation(problem_data, fit_data))
+	return (scores = scores, information_data = dataInformation(problem_data, data_profiles.parameters))
 end
 
 ############ the comparison: four stages for each method ############
@@ -156,11 +156,12 @@ end
 # Log-likelihood at lattice cell (i, j): the fits' own loss
 logLik(bank, problem, slice, i, j) = -SmoreBase._computeLoss(problem.loss, view(bank, :, :, i, j), slice, 1)
 
-# Joint 95% confidence region of parameter set k on the lattice, as a mask: ℓ ≥ ℓ_max − 5.99/2
-function regionMask(bank, problem, fit, k)
+# Joint 95% confidence region of parameter set k on the lattice, as a mask: ℓ ≥ ℓ_max − 5.99/2, where `ℓ_max` is the
+# log-likelihood of set k's fit
+function regionMask(bank, problem, k, ℓ_max)
 	slice = SmoreBase._sliceCmParamSet(problem.data, k)
 	mask = falses(size(bank, 3), size(bank, 4))
-	threshold = -fit.errors[k] - q_joint / 2
+	threshold = ℓ_max - q_joint / 2
 	Threads.@threads for j in axes(mask, 2)
 		for i in axes(mask, 1)
 			mask[i, j] = logLik(bank, problem, slice, i, j) >= threshold
@@ -169,10 +170,10 @@ function regionMask(bank, problem, fit, k)
 	return mask
 end
 
-# Observed information of the data's fit (used only to pick an example grid point for the figures)
-function dataInformation(problem, fit)
+# Observed information of the data's fit `φ̂` (used only to pick an example grid point for the figures)
+function dataInformation(problem, φ̂)
 	slice = SmoreBase._sliceCmParamSet(problem.data, 1)
-	return ForwardDiff.hessian(φ -> SmoreBase._computeLoss(problem.loss, evaluateSM(problem, φ), slice, 1), fit.parameters[1, :])
+	return ForwardDiff.hessian(φ -> SmoreBase._computeLoss(problem.loss, evaluateSM(problem, φ), slice, 1), φ̂)
 end
 
 # the stages

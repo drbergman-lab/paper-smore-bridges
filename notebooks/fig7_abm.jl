@@ -210,7 +210,7 @@ The figure also shows every replicate's full trajectory, which `paper.abmTraject
 brute = paper.bruteForce(grid_data, data);
 
 # ╔═╡ 00000020-7a1c-4d2e-8b5f-000000000000
-cr = paper.crOverlap(problem, fit, post.data_problem, post.data_profiles.fit_result);
+cr = paper.crOverlap(problem, fit, post.data_problem, post.data_profiles);
 
 # ╔═╡ 00000021-7a1c-4d2e-8b5f-000000000000
 trajectories = paper.abmTrajectories(PhysiCellModelManager, runs; obs_times);

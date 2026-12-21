@@ -56,9 +56,9 @@ function writePlotTables(case, out_dir; trajectories = nothing)
 	for r in axes(reps, 2)
 		ds[!, "rep_$r"] = reps[:, r]
 	end
-	fit_data = case.data_profiles.fit_result
-	dbox_lo, dbox_hi = profileBox(case.data_profiles)
-	for (name, v) in (("r_hat", fit_data.parameters[1, 1]), ("K_hat", fit_data.parameters[1, 2]), ("nll", fit_data.errors[1]),
+	fit_data = case.data_profiles    # the data's fit is held by its profile result
+	dbox_lo, dbox_hi = ciBox(case.data_profiles)
+	for (name, v) in (("r_hat", fit_data.parameters[1]), ("K_hat", fit_data.parameters[2]), ("nll", -fit_data.log_likelihood),
 	                  ("r_lo", ciBounds(case.data_profiles, 1)[1]), ("r_hi", ciBounds(case.data_profiles, 1)[2]),
 	                  ("K_lo", ciBounds(case.data_profiles, 2)[1]), ("K_hi", ciBounds(case.data_profiles, 2)[2]),
 	                  ("box_r_lo", dbox_lo[1]), ("box_r_hi", dbox_hi[1]), ("box_K_lo", dbox_lo[2]), ("box_K_hi", dbox_hi[2]),
@@ -106,10 +106,10 @@ function writePlotTables(case, out_dir; trajectories = nothing)
 		end
 		CSV.write(joinpath(dir, "panel_a_trajectories.csv"), traj)
 		CSV.write(joinpath(dir, "panel_a_sm_fit.csv"),
-		          DataFrame(time = fine_times, sm_grid_point = smAt(fit.parameters[a, :]), sm_data = smAt(fit_data.parameters[1, :])))
+		          DataFrame(time = fine_times, sm_grid_point = smAt(fit.parameters[a, :]), sm_data = smAt(fit_data.parameters)))
 	else
 		CSV.write(joinpath(dir, "data_curve.csv"),
-		          DataFrame(time = fine_times, sm_fit = smAt(fit_data.parameters[1, :]),
+		          DataFrame(time = fine_times, sm_fit = smAt(fit_data.parameters),
 		                    noise_free_cm = syntheticCurve.(fine_times, Ref(case.theta_star))))
 	end
 
@@ -187,13 +187,6 @@ summaryDir(out_dir) = mkpath(joinpath(out_dir, "plot", "summary"))
 orMissing(x) = something(x, missing)
 ciBounds(plr, p) = (plr.profiles[p].ci_lower, plr.profiles[p].ci_upper)
 
-# The data's CI box as the box bridge uses it (an open side runs to the edge of the profile range)
-function profileBox(plr)
-	lower = [something(pc.ci_lower, first(pc.profile_values)) for pc in plr.profiles]
-	upper = [something(pc.ci_upper, last(pc.profile_values)) for pc in plr.profiles]
-	return lower, upper
-end
-
 # The data's trace as the trace bridge uses it: the profile points inside the CIs, and the profile each comes from
 function profileTrace(plr)
 	inside = [findall(pc.log_likelihoods .>= pc.threshold) for pc in plr.profiles]
@@ -210,7 +203,7 @@ function exampleGridPoints(case)
 	all_accept = findall(bf .& (cr .> 0) .& (box .> 0) .& (trace .> 0))
 	all_reject = findall(.!bf .& (cr .== 0) .& (box .== 0) .& (trace .== 0))
 	H = case.cr.information_data
-	φ_data = case.data_profiles.fit_result.parameters[1, :]
+	φ_data = case.data_profiles.parameters
 	distance(k) = (δ = case.fit.parameters[k, :] .- φ_data; sqrt(dot(δ, H * δ)))
 	rejected = firstNonEmpty(all_reject, findall(.!bf))
 	b = rejected[argmin(distance.(rejected))]
@@ -235,20 +228,20 @@ firstNonEmpty(sets...) = sets[something(findfirst(!isempty, sets), length(sets))
 # window that holds every region, CI box and trace point with 8 cells of margin
 function exampleRegions(case, rows)
 	problem_grid, problem_data = case.problem_grid, case.problem_data
-	fit, fit_data = case.fit, case.data_profiles.fit_result
+	fit, data_profiles = case.fit, case.data_profiles
 	lattice = smLattice(problem_grid)
 	bank = smBank(problem_grid, lattice)
-	masks = [[regionMask(bank, problem_grid, fit, k) for k in rows]; [regionMask(bank, problem_data, fit_data, 1)]]
+	masks = [[regionMask(bank, problem_grid, k, -fit.errors[k]) for k in rows]; [regionMask(bank, problem_data, 1, data_profiles.log_likelihood)]]
 	cells = findall(reduce(.|, masks))
-	box_lo, box_hi = profileBox(case.data_profiles)
+	box_lo, box_hi = ciBox(case.data_profiles)
 	trace, _ = profileTrace(case.data_profiles)
 	lo = [minimum([[lattice[d][I[d]] for I in cells]; box_lo[d]; case.post_box.lb_table[rows, d]; trace[:, d]]) for d in 1:2]
 	hi = [maximum([[lattice[d][I[d]] for I in cells]; box_hi[d]; case.post_box.ub_table[rows, d]; trace[:, d]]) for d in 1:2]
 	window = [max(1, searchsortedfirst(lattice[d], lo[d]) - 8):min(length(lattice[d]), searchsortedlast(lattice[d], hi[d]) + 8) for d in 1:2]
 	fine = [collect(range(lattice[d][first(window[d])], lattice[d][last(window[d])]; length = 4 * (length(window[d]) - 1) + 1)) for d in 1:2]
 	bank_fine = smBank(problem_grid, fine)
-	return (r = fine[1], K = fine[2], mask_data = UInt8.(regionMask(bank_fine, problem_data, fit_data, 1)),
-	        masks = [UInt8.(regionMask(bank_fine, problem_grid, fit, k)) for k in rows])
+	return (r = fine[1], K = fine[2], mask_data = UInt8.(regionMask(bank_fine, problem_data, 1, data_profiles.log_likelihood)),
+	        masks = [UInt8.(regionMask(bank_fine, problem_grid, k, -fit.errors[k])) for k in rows])
 end
 
 # Replace this case's rows in a table shared by all cases
