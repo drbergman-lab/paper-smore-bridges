@@ -1,5 +1,5 @@
-# The supplement figures: the mean CM trajectories of each case, the rank agreement with brute force, the sorted
-# gated scores, and the raw score against brute-force χ².
+# The supplement figures: the mean CM trajectories of each case, the rank agreement with direct calibration, the sorted
+# gated scores, and the raw score against direct-calibration χ².
 #
 # Provides `paper.trajectoryFigure`, which each case notebook calls, and `paper.rankAgreementFigure`,
 # `paper.sortedScoresFigure` and `paper.scoreVsChi2Figure`, which the summary notebook calls. Figure code only:
@@ -17,7 +17,7 @@ trajectoryFigure(out_dir, key) = (paths = figurePaths(out_dir);
 """
     rankAgreementFigure(out_dir)
 
-Supplement: the rank agreement with brute force (r_s) of each method, on raw and on gated scores, for the four
+Supplement: the rank agreement with direct calibration (r_s) of each method, on raw and on gated scores, for the four
 cases. Saves it to `out_dir/figures/` and returns it.
 """
 rankAgreementFigure(out_dir) = suppRankAgreement(figurePaths(out_dir))
@@ -33,15 +33,15 @@ sortedScoresFigure(out_dir) = suppSortedScores(figurePaths(out_dir))
 """
     scoreVsChi2Figure(out_dir)
 
-Supplement: the raw score of every method against brute-force χ², for the four cases, colored by whether the
-method (after the gate and the elbow threshold) and brute force accept each grid point. Saves it to
+Supplement: the raw score of every method against direct-calibration χ², for the four cases, colored by whether the
+method (after the gate and the elbow threshold) and direct calibration accept each grid point. Saves it to
 `out_dir/figures/` and returns it.
 """
 scoreVsChi2Figure(out_dir) = suppScoreVsChi2(figurePaths(out_dir))
 
 ############ internal helpers ############
 
-    # rank agreement with brute force, raw (open) and gated (filled) scores (supplement figure)
+    # rank agreement with direct calibration, raw (open) and gated (filled) scores (supplement figure)
     function drawRankAgreement(fig, R, paths, case; leftmost = false)
         r = caseRows(paths, "rank_agreement.csv", case)
         ax = openAxis(fig, R; limits = (-0.6, 2.6, -1.05, 1.05), ygridvisible = true,
@@ -51,7 +51,7 @@ scoreVsChi2Figure(out_dir) = suppScoreVsChi2(figurePaths(out_dir))
         if leftmost   # two-line y label, left of the tick labels
             mid = (R.b + R.t) / 2
             figText(fig, R.l - 36.0, mid, "rank agreement with"; rotation = pi / 2, align = (:center, :center))
-            figText(fig, R.l - 28.0, mid, rich("brute force (r", subText("s"), ")"); rotation = pi / 2, align = (:center, :center))
+            figText(fig, R.l - 28.0, mid, rich("direct calibration (r", subText("s"), ")"); rotation = pi / 2, align = (:center, :center))
         end
         hlines!(ax, 0; color = INK2, linewidth = 0.5)
         vals = [(i - 1, m, methodRow(r, m)) for (i, m) in enumerate(METHODS)]
@@ -70,11 +70,11 @@ scoreVsChi2Figure(out_dir) = suppScoreVsChi2(figurePaths(out_dir))
     end
 
 
-# supplement: rank agreement with brute force, the four cases
+# supplement: rank agreement with direct calibration, the four cases
 """
     suppRankAgreement(paths)
 
-Rank agreement with brute force (r_s) on raw and gated scores for the four cases; saves `supp_rank_agreement`.
+Rank agreement with direct calibration (r_s) on raw and gated scores for the four cases; saves `supp_rank_agreement`.
 """
 function suppRankAgreement(paths)
     fig = paperFigure(paths, WIDTH_PT, 2.5 * 72) do fig
@@ -172,7 +172,7 @@ begin
     end
 end;
 
-    # sorted gated scores against rank: curve, first-to-last line, brute-force points,
+    # sorted gated scores against rank: curve, first-to-last line, direct-calibration points,
     # the elbow (open circle) and the best τ (smaller diamond on top), both drawn unclipped
     function sortedScores!(fig, R, ax, ss, el, limits)
         px, py = dataToFigure(R, limits[1], limits[2])
@@ -186,7 +186,7 @@ end;
             lines!(ax, s.rank, s.score; color = METHOD_COLOR[m], linewidth = 1.0)
         end
         for (m, s, _) in byMethod
-            b = s[s.bf_accepted .== true, :]
+            b = s[s.dc_accepted .== true, :]
             scatter!(ax, b.rank, b.score; marker = Circle, markersize = nrow(b) > 50 ? 1.4 : 2.6, color = INK)
         end
         for (m, s, e) in byMethod
@@ -225,30 +225,30 @@ function suppSortedScores(paths)
         keys = Any[[lineKey(METHOD_COLOR[m]) for m in METHODS]..., elbowKey(),
                    markerKey(:diamond, BEST_MS, INK2; strokecolor = :white, strokewidth = 0.4),
                    markerKey(Circle, 2.6, INK), lineKey(INK2; linewidth = 0.7, linestyle = DOTTED)]
-        labels = Any[METHODS..., tauElbowLabel(), "best τ", "brute-force point", "line from first to last score"]
+        labels = Any[METHODS..., tauElbowLabel(), "best τ", "direct-calibration point", "line from first to last score"]
         legendAt(fig, 0.53 * figureSize(fig)[1], 0.5 * FONT_PT, keys, labels; valign = :bottom, ncol = 4,
                  handlelength = 1.6, columnspacing = 1.8, labelspacing = 0.3)
     end
     saveFigure(paths, fig, "supp_sorted_scores")
 end;
 
-# supplement: raw score against brute-force χ², every method and case, coloured by agreement after the gate
+# supplement: raw score against direct-calibration χ², every method and case, coloured by agreement after the gate
 # and the elbow threshold
 begin
     # accepted cells are blue everywhere; the other three stay apart from it, from each other, from the method colours
     # and from θA, θB, θC in normal vision and in simulated deuteranopia and protanopia
-    AGREEMENT = [("neither", "#e1ca90"), ("method only", "#0ec7e4"), ("accepted and brute force", ACCEPT_COLOR),
-                 ("brute force only", INK)]   # in drawing order
+    AGREEMENT = [("neither", "#e1ca90"), ("method only", "#0ec7e4"), ("accepted and direct calibration", ACCEPT_COLOR),
+                 ("direct calibration only", INK)]   # in drawing order
     AGREEMENT_MS, AGREEMENT_ALPHA = 2.0, 0.7   # in every panel: dense regions read as dense, single points stay visible
-    # grid points removed by the gate are crosses with colours of their own: brute-force points in the red of the
+    # grid points removed by the gate are crosses with colours of their own: direct-calibration points in the red of the
     # "removed" ribbon of the trajectory figures, the others in a grey darker than that of "fails the gate" in panel d
-    GATED_BF_COLOR, GATED_OTHER_COLOR = REMOVED_COLOR, "#a3a29c"
+    GATED_DC_COLOR, GATED_OTHER_COLOR = REMOVED_COLOR, "#a3a29c"
     CROSS_MS, CROSS_ALPHA = 3.0, 1.0
 
-    # the points of Fig 8, row b, for one method: a score above 0, or in the brute-force set
+    # the points of Fig 8, row b, for one method: a score above 0, or in the direct-calibration set
     function scoredPoints(gp, m)
         score = gp[!, "$(METHOD_KEY[m])_score"]
-        gp[(score .> 0) .| (gp.bf_accepted .== true), :]
+        gp[(score .> 0) .| (gp.dc_accepted .== true), :]
     end
     # χ² limits shared by the three methods of a case: the widest range any of them needs, with the margins of Fig 8, row b
     function sharedChi2Limits(paths, case)
@@ -261,7 +261,7 @@ begin
         gp = readTable(paths.W, gridPointsFile(case))
         gp.score, gp.fate = gp[!, "$(METHOD_KEY[m])_score"], gridFates(gp, m)
         p = scoredPoints(gp, m)
-        cut = gp.chi2[argmin(gp.dchi2)] + BF_CUTOFF
+        cut = gp.chi2[argmin(gp.dchi2)] + DC_CUTOFF
         tau = methodRow(caseRows(paths, "elbow.csv", case), m).tau_elbow
         ms = AGREEMENT_MS
         top = maximum(p.score; init = 0.0)
@@ -269,17 +269,17 @@ begin
         ylim = (-0.04 * top, 1.08 * top)
         xt, xl = decadeTicks(xlim...)
         length(xt) > 5 && (xl = [isodd(i) ? l : "" for (i, l) in enumerate(xl)])   # every second label where they would crowd
-        ax = openAxis(fig, R; limits = (xlim..., ylim...), xscale = log10, xlabel = "brute-force χ²", xlabelvisible = bottom,
+        ax = openAxis(fig, R; limits = (xlim..., ylim...), xscale = log10, xlabel = "direct-calibration χ²", xlabelvisible = bottom,
                       ylabel = "raw score", ylabelvisible = leftmost, xticks = (xt, xl),
                       xminorticksvisible = true, xminorticks = decadeMinorTicks(xlim...),
                       yticks = numberTicks(ylim..., rectHeight(R); vertical = true))
         vlines!(ax, cut; color = INK2, linewidth = 0.7, linestyle = DASH_425)
         hlines!(ax, tau; color = INK2, linewidth = 0.7)
-        bf, acc, gate = p.bf_accepted .== true, p.fate .== 4, p.fate .== 2
-        group = ifelse.(acc, ifelse.(bf, 3, 2), ifelse.(bf, 4, 1))
-        # circles are the points that pass the gate; crosses those removed by it, coloured by brute-force status (not
+        dc, acc, gate = p.dc_accepted .== true, p.fate .== 4, p.fate .== 2
+        group = ifelse.(acc, ifelse.(dc, 3, 2), ifelse.(dc, 4, 1))
+        # circles are the points that pass the gate; crosses those removed by it, coloured by direct-calibration status (not
         # by position). Drawing order: grey crosses under every circle, the circles, the red crosses on top.
-        cross!(isbf, color) = (q = p[gate .& (bf .== isbf), :];
+        cross!(isdc, color) = (q = p[gate .& (dc .== isdc), :];
                                scatter!(ax, q.chi2, q.score; marker = :xcross, markersize = CROSS_MS,
                                         color = (color, CROSS_ALPHA), strokewidth = 0))
         cross!(false, GATED_OTHER_COLOR)
@@ -287,7 +287,7 @@ begin
             q = p[(group .== g) .& .!gate, :]
             scatter!(ax, q.chi2, q.score; marker = Circle, markersize = ms, color = (color, AGREEMENT_ALPHA), strokewidth = 0)
         end
-        cross!(true, GATED_BF_COLOR)
+        cross!(true, GATED_DC_COLOR)
         ax
     end
 
@@ -304,12 +304,12 @@ begin
                                   fontsize = FONT_PT + 0.5, font = :bold, color = METHOD_COLOR[m])
             end
             color = Dict(AGREEMENT)
-            names = ["accepted and brute force", "brute force only", "method only", "neither"]
+            names = ["accepted and direct calibration", "direct calibration only", "method only", "neither"]
             keys = Any[[markerKey(Circle, 4.2, color[s]) for s in names]...,
-                       markerKey(:xcross, 5.2, GATED_BF_COLOR), markerKey(:xcross, 5.2, GATED_OTHER_COLOR),
+                       markerKey(:xcross, 5.2, GATED_DC_COLOR), markerKey(:xcross, 5.2, GATED_OTHER_COLOR),
                        lineKey(INK2; linewidth = 0.7, linestyle = DASH_425), lineKey(INK2; linewidth = 0.7)]
-            labels = Any[names..., "brute-force point removed by the gate", "other grid point removed by the gate",
-                         "brute-force cutoff", tauElbowLabel()]
+            labels = Any[names..., "direct-calibration point\nremoved by the gate", "other grid point\nremoved by the gate",
+                         "direct-calibration cutoff", tauElbowLabel()]
             legendAt(fig, 0.53 * figureSize(fig)[1], 0.5 * FONT_PT, keys, labels; valign = :bottom, ncol = 4,
                      handlelength = 2.0, columnspacing = 1.8, labelspacing = 0.4)
         end

@@ -156,14 +156,14 @@ That is all of Smore.jl's part. The rest of the notebook is the paper's check of
 
 ## 7. The paper's check
 
-The accepted set is compared with two reference answers, both computed in `common_setup.jl`:
+The accepted set is compared with two reference methods, both computed in `common_setup.jl`:
 
-- **Brute force** uses no surrogate. It scores each grid point's CM output directly against the data (``χ^2``), and keeps the grid points within ``Δχ^2 ≤ 5.99`` of the best one.
-- **Confidence region (CR) overlap** is the best a region-overlap method can do: the Jaccard index of the data's joint 95% confidence region in SM-parameter space and the grid point's, on a fine lattice.
+- **Direct calibration** uses no surrogate. It scores each grid point's CM output directly against the data (``χ^2``), and keeps the grid points within ``Δχ^2 ≤ 5.99`` of the best one.
+- **Confidence region (CR) overlap** is the reference level for the bridges: the Jaccard index of the data's joint 95% confidence region in SM-parameter space and the grid point's, on a fine lattice.
 """
 
 # ╔═╡ 0000001b-7a1c-4d2e-8b5f-000000000000
-brute = paper.bruteForce(grid_data, data);
+direct = paper.directCalibration(grid_data, data);
 
 # ╔═╡ 0000001c-7a1c-4d2e-8b5f-000000000000
 cr = paper.crOverlap(problem, fit, post.data_problem, post.data_profiles);
@@ -171,7 +171,7 @@ cr = paper.crOverlap(problem, fit, post.data_problem, post.data_profiles);
 # ╔═╡ 0000001d-7a1c-4d2e-8b5f-000000000000
 case = paper.compare("round"; cm_sample, problem_grid = problem, fit, uq, problem_data = post.data_problem,
                      replicates = data_counts, theta_star = paper.regimes["round"].theta_star,
-                     post_box = post, post_trace, cr, brute);
+                     post_box = post, post_trace, cr, direct);
 
 # ╔═╡ 0000001e-7a1c-4d2e-8b5f-000000000000
 md"""
@@ -183,7 +183,7 @@ paper.gateCounts(case)
 
 # ╔═╡ 00000020-7a1c-4d2e-8b5f-000000000000
 md"""
-Each method at four stages: no filter (score > 0), gate only, gate + elbow (the method as used above), and gate + the threshold that agrees best with brute force. `jaccard_index` is the Jaccard index of the accepted set against the brute-force set.
+Each method at four stages: no filter (score > 0), gate only, gate + elbow (the method as used above), and gate + the threshold that agrees best with direct calibration. `jaccard_index` is the Jaccard index of the accepted set against the direct-calibration set.
 """
 
 # ╔═╡ 00000021-7a1c-4d2e-8b5f-000000000000
@@ -191,7 +191,7 @@ paper.stagesTable(case)
 
 # ╔═╡ 00000022-7a1c-4d2e-8b5f-000000000000
 md"""
-Rank agreement with brute force (r_s): the Spearman correlation between a method's score and ``−χ^2``.
+Rank agreement with direct calibration (r_s): the Spearman correlation between a method's score and ``−χ^2``.
 """
 
 # ╔═╡ 00000023-7a1c-4d2e-8b5f-000000000000

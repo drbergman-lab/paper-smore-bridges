@@ -1,5 +1,5 @@
 # What is fixed for the paper: where the data of each case are generated, the noise of the synthetic complex
-# model, the cutoff of brute force, and the names of the methods and stages.
+# model, the cutoff of direct calibration, and the names of the methods and stages.
 #
 # Provides `paper.regimes`, `paper.abm_theta_star` and `paper.synthetic_sigma`, which the case notebooks use.
 
@@ -19,6 +19,6 @@ const abm_theta_star = [0.0015, 1.1]
 const synthetic_sigma = 20.0
 
 const synthetic_N0 = 19.0                            # initial cell count of the synthetic complex model
-const q_joint = quantile(Chisq(2), 0.95)             # 5.99: joint 95% cutoff for two parameters; brute-force cutoff in Δχ²
+const q_joint = quantile(Chisq(2), 0.95)             # 5.99: joint 95% cutoff for two parameters; direct-calibration cutoff in Δχ²
 const methodNames = ["CR overlap", "box bridge", "trace bridge"]
 const stageNames = ["no filter", "gate only", "gate + elbow", "gate + best τ"]

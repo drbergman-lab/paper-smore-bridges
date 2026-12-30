@@ -8,13 +8,13 @@ Notebooks that produce the results and figures of the paper:
 
 Repository: <https://github.com/drbergman-lab/paper-smore-bridges>
 
-The paper tests how Smore.jl infers complex model (CM) parameters from data through a surrogate model (SM). It compares the box bridge and the trace bridge, each with the identifiability gate and the elbow threshold, against brute force and the CR overlap, in four cases: three regimes of a synthetic complex model and an agent-based model (ABM).
+The paper tests how Smore.jl infers complex model (CM) parameters from data through a surrogate model (SM). It compares the box bridge and the trace bridge, each with the identifiability gate and the elbow threshold, against direct calibration and the CR overlap, in four cases: three regimes of a synthetic complex model and an agent-based model (ABM).
 
 ## Contents
 
 | Notebook | What it does | Figure |
 |---|---|---|
-| `notebooks/fig4_round.jl` | synthetic complex model, round regime: runs the CM on the grid, fits and profiles the SM, scores every grid point and compares the result with brute force and the CR overlap | Fig 4 |
+| `notebooks/fig4_round.jl` | synthetic complex model, round regime: runs the CM on the grid, fits and profiles the SM, scores every grid point and compares the result with direct calibration and the CR overlap | Fig 4 |
 | `notebooks/fig5_correlated.jl` | the same for the correlated regime | Fig 5 |
 | `notebooks/fig6_k_unidentifiable.jl` | the same for the K-unidentifiable regime | Fig 6 |
 | `notebooks/fig7_abm.jl` | the same for the agent-based model, run with PhysiCell through PhysiCellModelManager.jl | Fig 7 |
@@ -28,7 +28,7 @@ Other files:
 - `notebooks/common_setup.jl`: the setup code specific to the paper, which every notebook includes and calls as `paper.<name>`. It is a short table of contents; the code is in `notebooks/setup/`:
   - `constants.jl`: the regimes and their θ*, the ABM's θ*, the noise SD;
   - `synthetic_cm.jl`: the synthetic complex model and its data;
-  - `analysis.jl`: brute force, the CR overlap, and the comparison of the methods with brute force;
+  - `analysis.jl`: direct calibration, the CR overlap, and the comparison of the methods with direct calibration;
   - `abm.jl`: reading the ABM's replicate trajectories from the simulations;
   - `tables.jl`: the tables the figures are drawn from;
   - `figures/`: the figure code, which a reader can skip.

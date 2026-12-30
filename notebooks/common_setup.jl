@@ -1,7 +1,7 @@
 # The setup code of the Smore.jl bridge paper notebooks.
 #
 # Everything here is specific to the paper, not to using Smore.jl: the synthetic complex model, the two reference
-# answers the method is checked against (brute force and the CR overlap), the paper's tables and its figures. The
+# methods the bridges are checked against (direct calibration and the CR overlap), the paper's tables and its figures. The
 # notebooks include this file once, as `paper = include("common_setup.jl")`, and call what it provides as
 # `paper.<name>`. You do not need to read it to follow the notebooks. Each file below starts with a short header
 # that says what it holds.
@@ -20,8 +20,8 @@ include("setup/constants.jl")
 #   (paper.runSyntheticCM, paper.runSyntheticData, paper.startingValues)
 include("setup/synthetic_cm.jl")
 
-# the analysis: brute force, the CR overlap, and the four stages of each method compared with brute force
-#   (paper.bruteForce, paper.crOverlap, paper.compare, paper.gateCounts, paper.stagesTable, paper.rankTable,
+# the analysis: direct calibration, the CR overlap, and the four stages of each method compared with direct calibration
+#   (paper.directCalibration, paper.crOverlap, paper.compare, paper.gateCounts, paper.stagesTable, paper.rankTable,
 #    paper.allStages, paper.allRanks)
 include("setup/analysis.jl")
 

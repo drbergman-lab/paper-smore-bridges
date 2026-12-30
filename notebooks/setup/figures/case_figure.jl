@@ -1,6 +1,6 @@
 # The figure of each case (Figs 4-7): a, the data; b, confidence regions and CI boxes of the data and of three
-# example grid points; c, brute-force χ² and the score maps; d, the accepted set after each stage; e, the fate of
-# every grid point; f, the Jaccard index with brute force against the threshold τ.
+# example grid points; c, direct-calibration χ² and the score maps; d, the accepted set after each stage; e, the fate of
+# every grid point; f, the Jaccard index with direct calibration against the threshold τ.
 #
 # Provides `paper.caseFigure`, which each case notebook calls at its end. Figure code only: skip it unless you
 # want to change how a case figure looks.
@@ -230,13 +230,13 @@ function drawPanelC(fig, R, paths, case; narrow = false)
     gap = gapCellWidth(R, [1, bw, 1, 1, 1, bw, room], 34.0; wspace = 0.09)
     cells = splitRect(R, 1, 8; wspace = 0.09, widths = [1, bw, gap, 1, 1, 1, bw, room])
     xt = (narrow && G.c.zoom) ? [0.02, 0.1] : nothing
-    # brute-force χ²
+    # direct-calibration χ²
     ax = mapAxis(fig, cells[1], G; xticks = xt)
     chi2 = gridArray(gp, "chi2")
     mapHeatmap!(ax, G, chi2; colormap = CHI2_CMAP, colorrange = CHI2_RANGE, colorscale = log10)
     mapOutline!(ax, G)
     mapStar!(ax, G)
-    panelLetter(fig, cells[1], "c", "brute-force χ²")
+    panelLetter(fig, cells[1], "c", "direct-calibration χ²")
     # its colour bar; a pointed top (5 % of the bar) when χ² runs past the scale
     B = cells[2]
     extend = maximum(filter(!isnan, chi2)) > CHI2_RANGE[2]
@@ -299,10 +299,10 @@ end;
 # panel e (fate of every grid point)
 function drawPanelE(fig, R, paths, case)
     t = caseRows(paths, "fates.csv", case)
-    number(m, f, b) = only(t.n[(t.method .== m) .& (t.fate .== f) .& (t.bf .== b)])
-    sets = [(BRUTE, INK); [(m, METHOD_COLOR[m]) for m in METHODS]]
+    number(m, f, b) = only(t.n[(t.method .== m) .& (t.fate .== f) .& (t.dc .== b)])
+    sets = [(DIRECT, INK); [(m, METHOD_COLOR[m]) for m in METHODS]]
     tint(c) = (k = to_color(c); RGBf((0.36 .* (k.r, k.g, k.b) .+ 0.64)...))
-    total(m, f) = sum(t.n[(t.method .== m) .& (t.fate .== f)])   # 0 for the two fates brute force does not have
+    total(m, f) = sum(t.n[(t.method .== m) .& (t.fate .== f)])   # 0 for the two fates direct calibration does not have
     # log axis from 0.5, so that a count of 1 has height, with 32 pt above the highest bar for its label
     H, low = rectHeight(R), 0.5
     highest = maximum(total(m, f) for (m, _) in sets for f in FATES)
@@ -316,12 +316,12 @@ function drawPanelE(fig, R, paths, case)
                                                   color, strokewidth = 0, space = :pixel); z = 100)
     step = 0.21 * (px(2) - px(1))
     for (f, fate) in enumerate(FATES), (i, (m, color)) in enumerate(sets)
-        m == BRUTE && f in (2, 3) && continue   # brute force has no gate and no threshold
+        m == DIRECT && f in (2, 3) && continue   # direct calibration has no gate and no threshold
         x, n = px(f) + (i - 2.5) * step, total(m, fate)
         bar(x, 0.9 * step, n, tint(color))
         bar(x, 0.45 * step, number(m, fate, true), color)
-        # brute-force points / all grid points; one number for brute force itself and for an empty fate
-        label = m == BRUTE || n == 0 ? withCommas(n) : "$(withCommas(number(m, fate, true)))/$(withCommas(n))"
+        # direct-calibration points / all grid points; one number for direct calibration itself and for an empty fate
+        label = m == DIRECT || n == 0 ? withCommas(n) : "$(withCommas(number(m, fate, true)))/$(withCommas(n))"
         figText(fig, x, (n > 0 ? py(n) : R.b) + 2.0, label; rotation = pi / 2, align = (:left, :center), fontsize = MIN_PT)
     end
     for (f, s) in enumerate(["rejected\noutright", "rejected\nat gate", "rejected\nat\nthreshold", "accepted"])
@@ -330,18 +330,18 @@ function drawPanelE(fig, R, paths, case)
     x0 = R.l - 0.16 * rectWidth(R)
     opts = (halign = :left, handlelength = 1.2, labelspacing = 0.3, columnspacing = 1.2, handletextpad = 0.6)
     legendAt(fig, x0, R.b - 24, [patchKey(c) for (_, c) in sets], [m for (m, _) in sets]; ncol = 2, opts...)
-    legendAt(fig, x0, R.b - 43, [patchKey(tint(INK)), patchKey(INK2)], ["all grid points", "brute-force points among them"]; opts...)
+    legendAt(fig, x0, R.b - 43, [patchKey(tint(INK)), patchKey(INK2)], ["all grid points", "direct-calibration points"]; opts...)
     panelLetter(fig, R, "e", "fate of every grid point")
     ax
 end;
 
-# panel f (Jaccard index with brute force against the threshold τ)
+# panel f (Jaccard index with direct calibration against the threshold τ)
 function drawPanelF(fig, R, paths, case)
     tc = readTable(paths.W, "threshold_curves_gated_$case.csv")
     el = caseRows(paths, "elbow.csv", case)
     st = caseRows(paths, "stages.csv", case)
     ax = openAxis(fig, R; limits = (0, 1, 0, 1.04), xlabel = "threshold τ",
-                  ylabel = "Jaccard index with brute force",
+                  ylabel = "Jaccard index\nwith direct calibration",
                   xticks = (0:0.2:1, tickLabels(0:0.2:1)), yticks = (0:0.2:1, tickLabels(0:0.2:1)))
     jaccardCurves!(ax, tc, el, st[st.stage .== 3, :])
     keys = Any[[lineKey(METHOD_COLOR[m]) for m in METHODS]..., elbowKey(), bestRangeKey()]

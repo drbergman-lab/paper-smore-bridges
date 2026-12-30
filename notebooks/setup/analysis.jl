@@ -1,20 +1,20 @@
-# The analysis: the two reference answers the method is checked against (brute force and the CR overlap), and the
-# comparison of the three methods with brute force at four stages (no filter, gate only, gate + elbow, gate +
+# The analysis: the two reference methods the bridges are checked against (direct calibration and the CR overlap), and the
+# comparison of the three methods with direct calibration at four stages (no filter, gate only, gate + elbow, gate +
 # best τ).
 #
-# Provides `paper.bruteForce`, `paper.crOverlap`, `paper.compare`, `paper.gateCounts`, `paper.stagesTable` and
+# Provides `paper.directCalibration`, `paper.crOverlap`, `paper.compare`, `paper.gateCounts`, `paper.stagesTable` and
 # `paper.rankTable`, which the case notebooks call, and `paper.allStages` and `paper.allRanks`, which the summary
 # notebook calls. Read this file to see how the paper scores the method.
 
-############ brute force ############
+############ direct calibration ############
 
 """
-    bruteForce(data_grid, data) -> (chi2, dchi2, accepted, best)
+    directCalibration(data_grid, data) -> (chi2, dchi2, accepted, best)
 
 No surrogate: χ² of each grid point's mean CM output against the data's mean, in units of the data's SD.
-A grid point is a brute-force point if Δχ² = χ² − min χ² ≤ 5.99.
+A grid point is a direct-calibration point if Δχ² = χ² − min χ² ≤ 5.99.
 """
-function bruteForce(data_grid, data)
+function directCalibration(data_grid, data)
 	d, s = vec(data.μ[:, :, :, 1]), vec(data.σ[:, :, :, 1])
 	chi2 = vec(sum(((reshape(data_grid.μ, length(d), :) .- d) ./ s) .^ 2; dims = 1))
 	dchi2 = chi2 .- minimum(chi2)
@@ -27,8 +27,8 @@ end
     crOverlap(problem_grid, fit_grid, problem_data, data_profiles) -> (scores, information_data)
 
 The confidence region (CR) overlap score of every grid point: the Jaccard index of its joint 95% confidence region
-in SM-parameter space and the data's, on a 2600 × 2000 lattice over the prior range. This is the best a
-region-overlap method can do. `data_profiles` is the data's `ProfileLikelihoodResult`, which holds the data's fit.
+in SM-parameter space and the data's, on a 2600 × 2000 lattice over the prior range. This is the
+reference level for the bridges. `data_profiles` is the data's `ProfileLikelihoodResult`, which holds the data's fit.
 """
 function crOverlap(problem_grid, fit_grid, problem_data, data_profiles)
 	lattice = smLattice(problem_grid)
@@ -52,18 +52,18 @@ end
 ############ the comparison: four stages for each method ############
 
 """
-    compare(key; cm_sample, problem_grid, fit, uq, problem_data, replicates, theta_star, post_box, post_trace, cr, brute)
+    compare(key; cm_sample, problem_grid, fit, uq, problem_data, replicates, theta_star, post_box, post_trace, cr, direct)
 
 Put one case together for the paper's tables and figures. For each method (CR overlap, box bridge, trace bridge)
 it works out four stages: no filter (raw score > 0), gate only, gate + elbow (the proposed algorithm), and gate + the
-threshold with the best Jaccard index against brute force. `key` is "round", "correlated", "k_unidentified" or "ABM".
+threshold with the best Jaccard index against direct calibration. `key` is "round", "correlated", "k_unidentified" or "ABM".
 """
-function compare(key; cm_sample, problem_grid, fit, uq, problem_data, replicates, theta_star, post_box, post_trace, cr, brute)
+function compare(key; cm_sample, problem_grid, fit, uq, problem_data, replicates, theta_star, post_box, post_trace, cr, direct)
 	name = key == "ABM" ? "ABM" : regimes[key].name
 	open_ci = [any(openSides(u)) for u in uq]
 	raw = Dict("CR overlap" => cr.scores, "box bridge" => post_box.scores, "trace bridge" => post_trace.scores)
 	gate = applyGate(post_box)          # the gate uses only the CIs, so one pass mask serves all three methods
-	stages = Dict(m => filterStages(raw[m], gate.pass, brute.accepted) for m in methodNames)
+	stages = Dict(m => filterStages(raw[m], gate.pass, direct.accepted) for m in methodNames)
 	stage_table, rank_table = DataFrame(), DataFrame()
 	for m in methodNames
 		s = stages[m]
@@ -71,32 +71,32 @@ function compare(key; cm_sample, problem_grid, fit, uq, problem_data, replicates
 			a = s.accepted[stage]
 			push!(stage_table, (case = name, method = m, stage = stage, stage_name = stageNames[stage], tau = s.tau[stage],
 			                    tau_to = stage == 4 ? s.sweep.best_tau_to : NaN, n_accepted = count(a),
-			                    jaccard = jaccardIndex(a, brute.accepted), n_bf = count(brute.accepted),
-			                    bf_found = count(a .& brute.accepted), bf_missed = count(brute.accepted .& .!a),
-			                    extra = count(a .& .!brute.accepted),
-			                    extra_closed = count(a .& .!brute.accepted .& .!open_ci),
-			                    extra_open = count(a .& .!brute.accepted .& open_ci),
-			                    max_dchi2 = count(a) == 0 ? NaN : maximum(brute.dchi2[a]),
+			                    jaccard = jaccardIndex(a, direct.accepted), n_dc = count(direct.accepted),
+			                    dc_found = count(a .& direct.accepted), dc_missed = count(direct.accepted .& .!a),
+			                    extra = count(a .& .!direct.accepted),
+			                    extra_closed = count(a .& .!direct.accepted .& .!open_ci),
+			                    extra_open = count(a .& .!direct.accepted .& open_ci),
+			                    max_dchi2 = count(a) == 0 ? NaN : maximum(direct.dchi2[a]),
 			                    note = stage == 3 ? s.elbow.note : ""))
 		end
-		in_raw, in_gated = (s.raw .> 0) .| brute.accepted, (s.gated .> 0) .| brute.accepted
-		push!(rank_table, (case = name, method = m, rs_raw = corspearman(s.raw[in_raw], -brute.chi2[in_raw]),
-		                   n_raw = count(in_raw), rs_gated = corspearman(s.gated[in_gated], -brute.chi2[in_gated]),
+		in_raw, in_gated = (s.raw .> 0) .| direct.accepted, (s.gated .> 0) .| direct.accepted
+		push!(rank_table, (case = name, method = m, rs_raw = corspearman(s.raw[in_raw], -direct.chi2[in_raw]),
+		                   n_raw = count(in_raw), rs_gated = corspearman(s.gated[in_gated], -direct.chi2[in_gated]),
 		                   n_gated = count(in_gated)))
 	end
 	return (key = key, name = name, cm_sample = cm_sample, problem_grid = problem_grid, fit = fit, uq = uq,
 	        problem_data = problem_data, replicates = replicates, theta_star = theta_star, post_box = post_box,
-	        data_profiles = post_box.data_profiles, cr = cr, brute = brute, open_ci = open_ci, gate = gate,
+	        data_profiles = post_box.data_profiles, cr = cr, direct = direct, open_ci = open_ci, gate = gate,
 	        stages = stages, stage_table = stage_table, rank_table = rank_table)
 end
 
-"""The stages of a case as a table for display: τ, accepted count, Jaccard index against brute force, misses and extras."""
+"""The stages of a case as a table for display: τ, accepted count, Jaccard index against direct calibration, misses and extras."""
 stagesTable(case) = select(case.stage_table, :method, :stage_name => :stage, :tau => ByRow(τ -> round(τ; digits = 4)) => :tau,
                            :n_accepted => :accepted, :jaccard => ByRow(J -> round(J; digits = 3)) => :jaccard_index,
-                           :n_bf => :brute_force_points, :bf_missed => :brute_force_missed,
+                           :n_dc => :direct_calibration_points, :dc_missed => :direct_calibration_missed,
                            :extra_closed => :extra_closed_CI, :extra_open => :extra_open_CI)
 
-"""Rank agreement with brute force (r_s) of a case, on raw and on gated scores."""
+"""Rank agreement with direct calibration (r_s) of a case, on raw and on gated scores."""
 rankTable(case) = select(case.rank_table, :method, :rs_raw => ByRow(x -> round(x; digits = 3)) => :r_s_raw_scores,
                          :n_raw => :grid_points_raw, :rs_gated => ByRow(x -> round(x; digits = 3)) => :r_s_gated_scores,
                          :n_gated => :grid_points_gated)
@@ -109,8 +109,8 @@ function gateCounts(case)
 	fails = dropdims(count(case.gate.mismatch; dims = 1); dims = 1)      # [SM parameters × 2]: rows r, K; columns lower, upper
 	return DataFrame(data_CI_lower_upper = shape, grid_points = length(case.gate.pass), fail_gate = count(.!case.gate.pass),
 	                 fail_r_lower = fails[1, 1], fail_r_upper = fails[1, 2], fail_K_lower = fails[2, 1], fail_K_upper = fails[2, 2],
-	                 brute_force_points = count(case.brute.accepted),
-	                 brute_force_points_failing = count(case.brute.accepted .& .!case.gate.pass))
+	                 direct_calibration_points = count(case.direct.accepted),
+	                 direct_calibration_points_failing = count(case.direct.accepted .& .!case.gate.pass))
 end
 
 ############ all four cases, from the shared tables ############
@@ -119,10 +119,10 @@ end
 function allStages(out_dir)
 	t = CSV.read(joinpath(summaryDir(out_dir), "stages.csv"), DataFrame; stringtype = String)
 	return select(t, :case, :method, :stage_name => :stage, :tau => ByRow(τ -> round(τ; digits = 4)) => :tau, :n_accepted => :accepted,
-	              :jaccard => ByRow(J -> round(J; digits = 3)) => :jaccard_index, :n_bf => :brute_force_points,
-	              :bf_missed => :brute_force_missed, :extra_closed => :extra_closed_CI, :extra_open => :extra_open_CI)
+	              :jaccard => ByRow(J -> round(J; digits = 3)) => :jaccard_index, :n_dc => :direct_calibration_points,
+	              :dc_missed => :direct_calibration_missed, :extra_closed => :extra_closed_CI, :extra_open => :extra_open_CI)
 end
-"""Rank agreement with brute force (r_s) of every case."""
+"""Rank agreement with direct calibration (r_s) of every case."""
 function allRanks(out_dir)
 	t = CSV.read(joinpath(summaryDir(out_dir), "rank_agreement.csv"), DataFrame; stringtype = String)
 	return select(t, :case, :method, :rs_raw => ByRow(x -> round(x; digits = 3)) => :r_s_raw_scores, :n_raw => :grid_points_raw,
@@ -180,20 +180,20 @@ end
 """Jaccard index of two sets of grid points (Bool vectors)."""
 jaccardIndex(a, b) = count(a .| b) == 0 ? NaN : count(a .& b) / count(a .| b)
 
-# The set {score > τ} against the brute-force set at every τ where the set changes, and the best τ
-function thresholdSweep(scores, brute_force)
+# The set {score > τ} against the direct-calibration set at every τ where the set changes, and the best τ
+function thresholdSweep(scores, direct_calibration)
 	taus = sort(unique([0.0; scores[scores .> 0]]))
-	jaccard = [jaccardIndex(scores .> τ, brute_force) for τ in taus]
+	jaccard = [jaccardIndex(scores .> τ, direct_calibration) for τ in taus]
 	best = argmax(jaccard)
 	return (tau = taus, jaccard = jaccard, best_jaccard = jaccard[best], best_tau = taus[best],
 	        best_tau_to = best < length(taus) ? taus[best + 1] : 1.0)
 end
 
 # The four stages for one method, from its raw scores and the gate's pass mask
-function filterStages(raw, gate_pass, brute_force)
+function filterStages(raw, gate_pass, direct_calibration)
 	gated = ifelse.(gate_pass, raw, 0.0)
 	elbow = elbowThreshold(raw[gate_pass])
-	sweep = thresholdSweep(gated, brute_force)
+	sweep = thresholdSweep(gated, direct_calibration)
 	return (raw = raw, gated = gated, elbow = elbow, sweep = sweep,
 	        tau = [0.0, 0.0, elbow.tau, sweep.best_tau],
 	        accepted = [raw .> 0, gated .> 0, gated .> elbow.tau, gated .> sweep.best_tau])

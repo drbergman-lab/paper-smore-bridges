@@ -27,8 +27,8 @@ begin
     SCORE_CMAP = ["#cde2fb", "#86b6ef", "#3987e5", "#256abf", "#184f95", "#0d366b"]
     CHI2_CMAP = ["#6e2a0c", "#9a3d15", "#c4501f", "#eb6834", "#f3a481", "#f9cdb8", "#fdf0e9"]
     CHI2_RANGE = (0.1, 1e4)                    # log colour scale of the χ² map
-    OUTLINE_WIDTH = 0.4                        # the brute-force outline on the maps and its legend key, in pt
-    BF_CUTOFF = 5.99                           # the brute-force cutoff in Δχ²
+    OUTLINE_WIDTH = 0.4                        # the direct-calibration outline on the maps and its legend key, in pt
+    DC_CUTOFF = 5.99                           # the direct-calibration cutoff in Δχ²
     DCHI2_FLOOR = 0.1                          # Δχ² below 0.1 is drawn at 0.1 on log axes
     PRIOR_RANGE = (r = (0.02, 1.0), K = (20.0, 2000.0))
     FONT_PT = 7.0                              # base font size at print size
@@ -308,13 +308,13 @@ begin
         ni, nj = maximum(gp.i), maximum(gp.j)
         x, y = gridArray(gp, c.xcol)[:, 1], gridArray(gp, c.ycol)[1, :]
         ds = readTable(paths.D[case], "data_side.csv")
-        bf = gridMask(gp, "bf_accepted")
+        dc = gridMask(gp, "dc_accepted")
         xi(v) = gridPosition(log.(x), log(v))
         yj(v) = gridPosition(y, v)
-        # window: every point accepted at any stage and the brute-force set, plus 2 cells
+        # window: every point accepted at any stage and the direct-calibration set, plus 2 cells
         xlim, ylim = (0.5, ni + 0.5), (0.5, nj + 0.5)
         if c.zoom
-            accepted = copy(bf)
+            accepted = copy(dc)
             for m in METHODS, s in 1:3
                 accepted .|= gridMask(gp, "$(METHOD_KEY[m])_stage$s")
             end
@@ -322,7 +322,7 @@ begin
             xlim = (max(first(ii) - 2, 1) - 0.5, min(last(ii) + 2, ni) + 0.5)
             ylim = (max(first(jj) - 2, 1) - 0.5, min(last(jj) + 2, nj) + 0.5)
         end
-        (; c, gp, ni, nj, x, y, bf, xi, yj, xlim, ylim, gate_fail = .!gridMask(gp, "gate_pass"),
+        (; c, gp, ni, nj, x, y, dc, xi, yj, xlim, ylim, gate_fail = .!gridMask(gp, "gate_pass"),
          star = (xi(ds[1, c.ts[1]]), yj(ds[1, c.ts[2]])))
     end
 
@@ -375,13 +375,13 @@ begin
     # cells of a Bool mask in one colour
     mapCells!(ax, G, mask, color) = mapRects!(ax, G, [m ? to_color(color) : nothing for m in mask])
 
-    # outline of the brute-force set (cell edges on its boundary). The line is centred on the cell edges; at 0.4 pt it
+    # outline of the direct-calibration set (cell edges on its boundary). The line is centred on the cell edges; at 0.4 pt it
     # leaves a visible strip of colour inside a part of the set one cell tall (cells in panel d are about 1 pt tall).
     function mapOutline!(ax, G; linewidth = OUTLINE_WIDTH)
-        inSet(i, j) = 1 <= i <= G.ni && 1 <= j <= G.nj && G.bf[i, j]
+        inSet(i, j) = 1 <= i <= G.ni && 1 <= j <= G.nj && G.dc[i, j]
         segs = Point2f[]
         for i in 1:G.ni, j in 1:G.nj
-            G.bf[i, j] || continue
+            G.dc[i, j] || continue
             inSet(i - 1, j) || push!(segs, (i - 0.5, j - 0.5), (i - 0.5, j + 0.5))
             inSet(i + 1, j) || push!(segs, (i + 0.5, j - 0.5), (i + 0.5, j + 0.5))
             inSet(i, j - 1) || push!(segs, (i - 0.5, j - 0.5), (i + 0.5, j - 0.5))
@@ -399,7 +399,7 @@ begin
         legendAt(fig, x * w, y * h,
                  [patchKey(ACCEPT_COLOR), patchKey(:white; strokecolor = INK, strokewidth = OUTLINE_WIDTH),
                   markerKey(:star5, starSize(6.5), :white; strokecolor = INK, strokewidth = 0.6), patchKey(GATE_COLOR)],
-                 ["accepted (panel d)", "brute-force set (Δχ² ≤ 5.99)", "θ*", "fails the identifiability gate (panel d)"];
+                 ["accepted (panel d)", "direct-calibration set (Δχ² ≤ 5.99)", "θ*", "fails the identifiability gate (panel d)"];
                  valign = :center, ncol = 4, handlelength = 1.2, columnspacing = 1.8)
     end
 end;

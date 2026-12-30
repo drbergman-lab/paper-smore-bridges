@@ -17,19 +17,19 @@ function writePlotTables(case, out_dir; trajectories = nothing)
 	θ_star = abm ? ("theta_star_rate", "theta_star_half_max") : ("theta_star_r", "theta_star_K")
 	dir, sdir, file, theta, uq, fit = caseDir(out_dir, case), summaryDir(out_dir), case.key, case.cm_sample.params, case.uq, case.fit
 	n, nj = size(theta, 1), length(case.cm_sample.axes[2])
-	bf, brute, open_sides = case.brute.accepted, case.brute, openSidesGrid(uq)
+	dc, direct, open_sides = case.direct.accepted, case.direct, openSidesGrid(uq)
 	box_lo, box_hi = case.post_box.lb_table, case.post_box.ub_table
 	short = Dict("CR overlap" => "cr", "box bridge" => "box", "trace bridge" => "trace")
 	obs = case.problem_data.data
 
-	# one row per grid point: fits, CIs, scores, brute force
+	# one row per grid point: fits, CIs, scores, direct calibration
 	gp = DataFrame(:k => 1:n, :i => (0:n - 1) .÷ nj .+ 1, :j => (0:n - 1) .% nj .+ 1, θ[1] => theta[:, 1], θ[2] => theta[:, 2],
 	               :r_hat => fit.parameters[:, 1], :K_hat => fit.parameters[:, 2],
 	               :r_lo => [orMissing(ciBounds(u, 1)[1]) for u in uq], :r_hi => [orMissing(ciBounds(u, 1)[2]) for u in uq],
 	               :K_lo => [orMissing(ciBounds(u, 2)[1]) for u in uq], :K_hi => [orMissing(ciBounds(u, 2)[2]) for u in uq],
 	               :open_ci => case.open_ci, :cr_jaccard => case.stages["CR overlap"].raw,
 	               :box_jaccard => case.stages["box bridge"].raw, :trace_score => case.stages["trace bridge"].raw,
-	               :chi2 => brute.chi2, :dchi2 => brute.dchi2, :bf_accepted => bf,
+	               :chi2 => direct.chi2, :dchi2 => direct.dchi2, :dc_accepted => dc,
 	               :box_r_lo => box_lo[:, 1], :box_r_hi => box_hi[:, 1], :box_K_lo => box_lo[:, 2], :box_K_hi => box_hi[:, 2])
 	CSV.write(joinpath(dir, "grid_points.csv"), gp)
 
@@ -39,7 +39,7 @@ function writePlotTables(case, out_dir; trajectories = nothing)
 		st[!, "$(name)_$(end_name)_open"] = open_sides[:, p, side]
 	end
 	st.open_ci = case.open_ci; st.gate_pass = case.gate.pass
-	st.chi2 = brute.chi2; st.dchi2 = brute.dchi2; st.bf_accepted = bf
+	st.chi2 = direct.chi2; st.dchi2 = direct.dchi2; st.dc_accepted = dc
 	for m in methodNames
 		s = case.stages[m]
 		st[!, short[m] * "_score"] = s.raw; st[!, short[m] * "_gated"] = s.gated
@@ -79,7 +79,7 @@ function writePlotTables(case, out_dir; trajectories = nothing)
 	# the three examples and their confidence regions
 	ex = exampleGridPoints(case)
 	examples = DataFrame(:role => ex.roles, :letter => ex.letters, :k => ex.rows, θ[1] => theta[ex.rows, 1], θ[2] => theta[ex.rows, 2])
-	for col in ("open_ci", "cr_jaccard", "box_jaccard", "trace_score", "chi2", "dchi2", "bf_accepted", "r_lo", "r_hi", "K_lo", "K_hi")
+	for col in ("open_ci", "cr_jaccard", "box_jaccard", "trace_score", "chi2", "dchi2", "dc_accepted", "r_lo", "r_hi", "K_lo", "K_hi")
 		examples[!, col] = gp[ex.rows, col]
 	end
 	CSV.write(joinpath(dir, "examples.csv"), examples)
@@ -135,7 +135,7 @@ function writePlotTables(case, out_dir; trajectories = nothing)
 	end
 	CSV.write(joinpath(dir, "trajectory_ribbons.csv"), ribbons)
 
-	# the gated scores in rank order, and the accepted set against brute force at every threshold
+	# the gated scores in rank order, and the accepted set against direct calibration at every threshold
 	sorted, curves = DataFrame(), DataFrame()
 	for m in methodNames
 		s = case.stages[m]
@@ -143,12 +143,12 @@ function writePlotTables(case, out_dir; trajectories = nothing)
 		order = order[sortperm(s.gated[order]; rev = true)]
 		v, np = s.gated[order], length(order)
 		below = (np < 3 || v[1] == v[np]) ? fill(NaN, np) : (1 .- (0:np - 1) ./ (np - 1)) .- (v .- v[np]) ./ (v[1] - v[np])
-		append!(sorted, DataFrame(method = m, rank = 1:np, score = v, k = order, dchi2 = brute.dchi2[order],
-		                          bf_accepted = bf[order], open_ci = case.open_ci[order], elbow_distance = below))
+		append!(sorted, DataFrame(method = m, rank = 1:np, score = v, k = order, dchi2 = direct.dchi2[order],
+		                          dc_accepted = dc[order], open_ci = case.open_ci[order], elbow_distance = below))
 		for (τ, J) in zip(s.sweep.tau, s.sweep.jaccard)
 			a = s.gated .> τ
-			push!(curves, (method = m, tau = τ, n_accepted = count(a), jaccard = J, n_bf_accepted = count(a .& bf),
-			               max_dchi2 = any(a) ? maximum(brute.dchi2[a]) : NaN, mean_dchi2 = any(a) ? mean(brute.dchi2[a]) : NaN))
+			push!(curves, (method = m, tau = τ, n_accepted = count(a), jaccard = J, n_dc_accepted = count(a .& dc),
+			               max_dchi2 = any(a) ? maximum(direct.dchi2[a]) : NaN, mean_dchi2 = any(a) ? mean(direct.dchi2[a]) : NaN))
 		end
 	end
 	CSV.write(joinpath(sdir, "sorted_scores_gated_$file.csv"), sorted)
@@ -166,13 +166,13 @@ function writePlotTables(case, out_dir; trajectories = nothing)
 		              tau_elbow = s.elbow.tau, elbow_rank = s.elbow.rank, forced_zero = !isempty(s.elbow.note), note = s.elbow.note,
 		              best_jaccard = s.sweep.best_jaccard, best_tau_from = s.sweep.best_tau, best_tau_to = s.sweep.best_tau_to,
 		              elbow_in_best_range = s.sweep.best_tau <= s.elbow.tau < s.sweep.best_tau_to, tau_elbow_nogate = nogate.tau,
-		              jaccard_elbow_nogate = jaccardIndex(s.raw .> nogate.tau, case.brute.accepted)))
+		              jaccard_elbow_nogate = jaccardIndex(s.raw .> nogate.tau, case.direct.accepted)))
 	end
 	updateShared(joinpath(sdir, "stages.csv"), stages, file)
 	updateShared(joinpath(sdir, "rank_agreement.csv"), ranks, file)
 	updateShared(joinpath(sdir, "elbow.csv"), elbow, file)
 	updateShared(joinpath(sdir, "fates.csv"), fatesRows(readCsv(joinpath(sdir, "grid_points_$(file).csv")), file), file)
-	return select(examples, :letter, θ[1], θ[2], :cr_jaccard, :box_jaccard, :trace_score, :dchi2, :bf_accepted)
+	return select(examples, :letter, θ[1], θ[2], :cr_jaccard, :box_jaccard, :trace_score, :dchi2, :dc_accepted)
 end
 
 """Which of the four cases have written their tables to `out_dir`."""
@@ -199,23 +199,23 @@ end
 # preferred set of candidates empty (possible for a new, stochastic ABM run), the next set listed is used.
 function exampleGridPoints(case)
 	cr, box, trace = (case.stages[m].raw for m in methodNames)
-	bf, chi2 = case.brute.accepted, case.brute.chi2
-	all_accept = findall(bf .& (cr .> 0) .& (box .> 0) .& (trace .> 0))
-	all_reject = findall(.!bf .& (cr .== 0) .& (box .== 0) .& (trace .== 0))
+	dc, chi2 = case.direct.accepted, case.direct.chi2
+	all_accept = findall(dc .& (cr .> 0) .& (box .> 0) .& (trace .> 0))
+	all_reject = findall(.!dc .& (cr .== 0) .& (box .== 0) .& (trace .== 0))
 	H = case.cr.information_data
 	φ_data = case.data_profiles.parameters
 	distance(k) = (δ = case.fit.parameters[k, :] .- φ_data; sqrt(dot(δ, H * δ)))
-	rejected = firstNonEmpty(all_reject, findall(.!bf))
+	rejected = firstNonEmpty(all_reject, findall(.!dc))
 	b = rejected[argmin(distance.(rejected))]
 	if case.key != "ABM"
-		a = case.brute.best in all_accept || isempty(all_accept) ? case.brute.best : all_accept[argmax(cr[all_accept])]
-		both_reject = firstNonEmpty(findall(.!bf .& (cr .== 0)), setdiff(findall(.!bf), [b]))
+		a = case.direct.best in all_accept || isempty(all_accept) ? case.direct.best : all_accept[argmax(cr[all_accept])]
+		both_reject = firstNonEmpty(findall(.!dc .& (cr .== 0)), setdiff(findall(.!dc), [b]))
 		c = any(box[both_reject] .> 0) ? both_reject[argmax(box[both_reject])] : both_reject[argmax(trace[both_reject])]
 	else
-		accepted = firstNonEmpty(all_accept, findall(bf))
+		accepted = firstNonEmpty(all_accept, findall(dc))
 		a = accepted[argmin(chi2[accepted])]
-		extra = firstNonEmpty(findall(.!bf .& .!case.open_ci .& (box .> 0)), findall(.!bf .& (box .> 0)),
-		                      setdiff(findall(.!bf), [b]))
+		extra = firstNonEmpty(findall(.!dc .& .!case.open_ci .& (box .> 0)), findall(.!dc .& (box .> 0)),
+		                      setdiff(findall(.!dc), [b]))
 		c = extra[argmax(box[extra])]
 	end
 	return (letters = ["A", "B", "C"], roles = ["all", "none", "disagree"], rows = [a, b, c])
@@ -254,7 +254,7 @@ end
 # the fate of every grid point under each method
 begin
     FATES = ["rejected outright", "rejected at gate", "rejected at threshold", "accepted"]
-    BRUTE = "brute force"
+    DIRECT = "direct calibration"
 
     # fate (1-4, as in FATES) of every row of a grid_points table under one method, from its stage columns
     function gridFates(gp, m)
@@ -263,13 +263,13 @@ begin
         1 .+ s1 .+ s2 .+ s3
     end
 
-    # number of grid points of one case by method, fate and brute-force status. Brute force has two fates only.
+    # number of grid points of one case by method, fate and direct-calibration status. Direct calibration has two fates only.
     function fatesRows(gp, case)
-        t = DataFrame(case = String[], grid = String[], method = String[], fate = String[], bf = Bool[], n = Int[])
-        bf = gp.bf_accepted .== true
-        fates = [(BRUTE, ifelse.(bf, 4, 1), [1, 4]); [(m, gridFates(gp, m), 1:4) for m in METHODS]]
+        t = DataFrame(case = String[], grid = String[], method = String[], fate = String[], dc = Bool[], n = Int[])
+        dc = gp.dc_accepted .== true
+        fates = [(DIRECT, ifelse.(dc, 4, 1), [1, 4]); [(m, gridFates(gp, m), 1:4) for m in METHODS]]
         for (m, fate, possible) in fates, f in possible, b in (true, false)
-            push!(t, (case, CASES[case].grid, m, FATES[f], b, count((fate .== f) .& (bf .== b))))
+            push!(t, (case, CASES[case].grid, m, FATES[f], b, count((fate .== f) .& (dc .== b))))
         end
         t
     end

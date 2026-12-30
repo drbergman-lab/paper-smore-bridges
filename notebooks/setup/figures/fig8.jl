@@ -1,5 +1,5 @@
-# Fig 8, the summary across the four cases: a, the Jaccard index with brute force after each stage; b, the CR
-# overlap score against brute-force χ²; c, Δχ² of the accepted sets.
+# Fig 8, the summary across the four cases: a, the Jaccard index with direct calibration after each stage; b, the CR
+# overlap score against direct-calibration χ²; c, Δχ² of the accepted sets.
 #
 # Provides `paper.summaryFigure`, which the summary notebook calls. Figure code only: skip it unless you want to
 # change how Fig 8 looks.
@@ -14,27 +14,27 @@ summaryFigure(out_dir) = fig8(figurePaths(out_dir))
 
 ############ internal helpers ############
 
-# Fig 8, row b: the CR overlap score against brute-force χ² (keyed in Fig 8's legend)
+# Fig 8, row b: the CR overlap score against direct-calibration χ² (keyed in Fig 8's legend)
 function drawScoreVsChi2(fig, R, paths, case; leftmost = false)
     gp = readTable(paths.W, gridPointsFile(case))
-    p = gp[(gp.cr_score .> 0) .| (gp.bf_accepted .== true), :]
-    cut = gp.chi2[argmin(gp.dchi2)] + BF_CUTOFF   # the cutoff on the χ² scale
-    bf = p.bf_accepted .== true
+    p = gp[(gp.cr_score .> 0) .| (gp.dc_accepted .== true), :]
+    cut = gp.chi2[argmin(gp.dchi2)] + DC_CUTOFF   # the cutoff on the χ² scale
+    dc = p.dc_accepted .== true
     col = METHOD_COLOR["CR overlap"]
     few = nrow(p) < 40
     ms, mew = few ? (4.2, 0.9) : (2.2, 0.5)
     top = maximum(p.cr_score)
     xlim = few ? (0.025, 70.0) : (minimum(p.chi2) * 0.6, maximum(p.chi2) * 1.8)
     ylim = (-0.04 * top, (few ? 1.14 : 1.38) * top)
-    ax = openAxis(fig, R; limits = (xlim..., ylim...), xscale = log10, xlabel = "brute-force χ²",
+    ax = openAxis(fig, R; limits = (xlim..., ylim...), xscale = log10, xlabel = "direct-calibration χ²",
                   ylabel = "CR overlap score", ylabelvisible = leftmost, xticks = decadeTicks(xlim...),
                   xminorticksvisible = true, xminorticks = decadeMinorTicks(xlim...),
                   yticks = numberTicks(ylim..., rectHeight(R); vertical = true))
     px, py = dataToFigure(R, xlim, ylim; xscale = log10)
     vlines!(ax, cut; color = INK2, linewidth = 0.7, linestyle = DASH_425)
-    scatter!(ax, p.chi2[.!bf], p.cr_score[.!bf]; marker = Circle, markersize = ms, color = :white,
+    scatter!(ax, p.chi2[.!dc], p.cr_score[.!dc]; marker = Circle, markersize = ms, color = :white,
              strokecolor = col, strokewidth = mew)
-    scatter!(ax, p.chi2[bf], p.cr_score[bf]; marker = Circle, markersize = ms, color = col,
+    scatter!(ax, p.chi2[dc], p.cr_score[dc]; marker = Circle, markersize = ms, color = col,
              strokecolor = col, strokewidth = mew)
     for e in eachrow(readExamples(paths, case))   # examples are named by letter only
         e.k in p.k || continue
@@ -62,12 +62,12 @@ end;
 
 # Fig 8 (summary across the cases)
 begin
-    # row a: Jaccard index with brute force after each stage
+    # row a: Jaccard index with direct calibration after each stage
     function drawStageJaccard(fig, R, paths, case; leftmost = false)
         s = caseRows(paths, "stages.csv", case)
         ax = openAxis(fig, R; limits = (0.82, 4.3, 0, 1.05), ygridvisible = true, xticks = 1:4, xticklabelsvisible = false,
                       yticks = (0:0.25:1, tickLabels(0:0.25:1)), yticklabelsvisible = leftmost,
-                      ylabel = "Jaccard index\nwith brute force", ylabelvisible = leftmost)
+                      ylabel = "Jaccard index\nwith direct calibration", ylabelvisible = leftmost)
         xTickText(fig, R, (0.82, 4.3), 1:4, ["1\nno filter", "2\ngate\nonly", "3\ngate +\nelbow", "4\ngate +\nbest τ"])
         vspan!(ax, 3.5, 4.3; color = (HAIR, 0.45))
         curves = map(METHODS) do m
@@ -86,14 +86,14 @@ begin
                      strokecolor = METHOD_COLOR[m], strokewidth = 1.0)
         end
         figText(fig, (R.l + R.r) / 2, R.t + 9,
-                "$(CASES[case].name)\n$(withCommas(s.n_bf[1])) brute-force points";
+                "$(CASES[case].name)\n$(withCommas(s.n_dc[1])) direct-calibration points";
                 align = (:center, :bottom), fontsize = FONT_PT + 0.5, lineheight = lineHeight(1.2))
         leftmost && panelLetter(fig, R, "a"; dx = -46, dy = 9)
         ax
     end
 
 
-    # row c: Δχ² of the brute-force set and of each method's stage-3 set, one row per set
+    # row c: Δχ² of the direct-calibration set and of each method's stage-3 set, one row per set
     function drawAcceptedDchi2(fig, R, paths, case; leftmost = false)
         gp = readTable(paths.W, gridPointsFile(case))
         xlim, ylim = (DCHI2_FLOOR * 0.7, 3e4), (-3.55, 0.55)
@@ -101,10 +101,10 @@ begin
                       xticks = ([0.1, 1, 10, 100, 1000], ["≤0.1", "1", "10", "100", "1000"]),
                       xlabel = "Δχ² of accepted grid points", yticksize = 0, yticks = 0:-1:-3,
                       yticklabelsvisible = false)
-        leftmost && yTickText(fig, R, ylim, 0:-1:-3, ["brute\nforce", "CR\noverlap", "box\nbridge", "trace\nbridge"])
+        leftmost && yTickText(fig, R, ylim, 0:-1:-3, ["direct\ncalibration", "CR\noverlap", "box\nbridge", "trace\nbridge"])
         hlines!(ax, [-0.5, -1.5, -2.5]; color = HAIR, linewidth = 0.5)
-        vlines!(ax, BF_CUTOFF; color = INK2, linewidth = 0.7, linestyle = DASH_425)
-        sets = [("bf_accepted", INK2); [("$(METHOD_KEY[m])_stage3", METHOD_COLOR[m]) for m in METHODS]]
+        vlines!(ax, DC_CUTOFF; color = INK2, linewidth = 0.7, linestyle = DASH_425)
+        sets = [("dc_accepted", INK2); [("$(METHOD_KEY[m])_stage3", METHOD_COLOR[m]) for m in METHODS]]
         _, py = dataToFigure(R, xlim, ylim; xscale = log10)
         n = 0   # running count, for the vertical jitter
         for (i, (col, c)) in enumerate(sets)
@@ -126,7 +126,7 @@ begin
         fig8(paths)
 
     Draw the summary across the four cases (rows: Jaccard index by stage, CR overlap score against
-    brute-force χ², Δχ² of the accepted sets), save `fig8` (pdf and png) to `paths.out` and return the figure.
+    direct-calibration χ², Δχ² of the accepted sets), save `fig8` (pdf and png) to `paths.out` and return the figure.
     """
     function fig8(paths)
         fig = paperFigure(paths, WIDTH_PT, 7.1 * 72) do fig
@@ -144,8 +144,8 @@ begin
                        markerKey(Circle, 3.5, col; strokecolor = col, strokewidth = 0.5),
                        markerKey(Circle, 3.5, :white; strokecolor = col, strokewidth = 0.7),
                        lineKey(INK2; linewidth = 0.7, linestyle = DASH_425)]
-            labels = Any[METHODS..., "a: τ chosen with brute force (reference)", "b: brute-force point",
-                         "b: other grid point", "b, c: brute-force cutoff"]
+            labels = Any[METHODS..., "a: τ chosen with direct\ncalibration (reference)", "b: direct-calibration point",
+                         "b: other grid point", "b, c: direct-calibration cutoff"]
             legendAt(fig, 0.53 * figureSize(fig)[1], 0.5 * FONT_PT, keys, labels; valign = :bottom, ncol = 4,
                      handlelength = 2.2, columnspacing = 1.6, labelspacing = 0.4)
         end
