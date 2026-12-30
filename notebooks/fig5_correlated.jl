@@ -201,7 +201,7 @@ paper.rankTable(case)
 md"""
 ## 8. Figure 5
 
-`writePlotTables` writes the tables behind the figure to `plot/` in the output folder, and returns the three example grid points of panel b. The figure, and the supplement figure of the trajectories, are drawn from those tables and saved to `figures/`. Panel e shows the fate of every grid point under each method (rejected outright, at the gate, at the threshold, or accepted), panel f the Jaccard index against τ.
+`writePlotTables` writes the tables behind the figure to `plot/` in the output folder, and returns the three example grid points of panel b. The figure, and the supplement figure of the trajectories, are drawn from those tables and saved to `figures/`. Panel e shows the fate of every grid point under each method (rejected outright, at the gate, at the threshold, or accepted); the dark inner part of a bar is the direct-calibration points among them. Panel f shows the Jaccard index against τ.
 """
 
 # ╔═╡ 00000025-7a1c-4d2e-8b5f-000000000000

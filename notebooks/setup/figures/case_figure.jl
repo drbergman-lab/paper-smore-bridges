@@ -330,7 +330,6 @@ function drawPanelE(fig, R, paths, case)
     x0 = R.l - 0.16 * rectWidth(R)
     opts = (halign = :left, handlelength = 1.2, labelspacing = 0.3, columnspacing = 1.2, handletextpad = 0.6)
     legendAt(fig, x0, R.b - 24, [patchKey(c) for (_, c) in sets], [m for (m, _) in sets]; ncol = 2, opts...)
-    legendAt(fig, x0, R.b - 43, [patchKey(tint(INK)), patchKey(INK2)], ["all grid points", "direct-calibration points"]; opts...)
     panelLetter(fig, R, "e", "fate of every grid point")
     ax
 end;
