@@ -1,17 +1,34 @@
-# TODO before release: replace every value marked TODO.
 cff-version: 1.2.0
 message: "If you use these notebooks, please cite the paper (see preferred-citation)."
-title: "TODO: title of the software archive"
+title: "Notebooks for 'Bridging Agent-Based Models and Data with Smore.jl'"
 type: software
 authors:
-  - name: "TODO: authors"
+  - family-names: "Bergman"
+    given-names: "Daniel R."
+  - family-names: "Jackson"
+    given-names: "Trachette L."
+  - family-names: "Jain"
+    given-names: "Harsh Vardhan"
+  - family-names: "Norton"
+    given-names: "Kerri-Ann"
+  - family-names: "Rutter"
+    given-names: "Erica M."
 license: MIT
 repository-code: "https://github.com/drbergman-lab/paper-smore-bridges"
-doi: "TODO: archive DOI"
+doi: "10.5281/zenodo.25799399"
 preferred-citation:
   type: article
-  title: "TODO: paper title"
+  title: "Bridging Agent-Based Models and Data with Smore.jl"
   authors:
-    - name: "TODO: authors"
+    - family-names: "Bergman"
+      given-names: "Daniel R."
+    - family-names: "Jackson"
+      given-names: "Trachette L."
+    - family-names: "Jain"
+      given-names: "Harsh Vardhan"
+    - family-names: "Norton"
+      given-names: "Kerri-Ann"
+    - family-names: "Rutter"
+      given-names: "Erica M."
   journal: "Bulletin of Mathematical Biology"
-  doi: "TODO: paper DOI"
+  status: submitted

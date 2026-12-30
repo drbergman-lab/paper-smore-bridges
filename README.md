@@ -2,9 +2,9 @@
 
 Notebooks that produce the results and figures of the paper:
 
-> **TODO: paper citation (authors, title, journal, year, DOI).**
+> D. R. Bergman, T. L. Jackson, H. V. Jain, K.-A. Norton and E. M. Rutter. Bridging Agent-Based Models and Data with Smore.jl. Submitted to the *Bulletin of Mathematical Biology*.
 >
-> Archive of this repository: **TODO: archive DOI.**
+> Archive of this repository: <https://doi.org/10.5281/zenodo.25799399>
 
 Repository: <https://github.com/drbergman-lab/paper-smore-bridges>
 
