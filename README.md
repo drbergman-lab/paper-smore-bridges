@@ -2,7 +2,7 @@
 
 Notebooks that produce the results and figures of the paper:
 
-> D. R. Bergman, T. L. Jackson, H. V. Jain, K.-A. Norton and E. M. Rutter. Bridging Agent-Based Models and Data through Mechanistic Surrogates with Smore.jl. Submitted to the *Bulletin of Mathematical Biology*.
+> D. R. Bergman, T. L. Jackson, H. V. Jain, K.-A. Norton and E. M. Rutter. Bridging Agent-Based Models and Data through Mechanistic Surrogates with Smore.jl. Submitted.
 >
 > Archive of this repository: <https://doi.org/10.5281/zenodo.25799398>
 
