@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use these notebooks, please cite the paper (see preferred-citation)."
-title: "Notebooks for 'Bridging Agent-Based Models and Data with Smore.jl'"
+title: "Notebooks for 'Bridging Agent-Based Models and Data through Mechanistic Surrogates with Smore.jl'"
 type: software
 authors:
   - family-names: "Bergman"
@@ -15,10 +15,10 @@ authors:
     given-names: "Erica M."
 license: MIT
 repository-code: "https://github.com/drbergman-lab/paper-smore-bridges"
-doi: "10.5281/zenodo.25799399"
+doi: "10.5281/zenodo.25799398"
 preferred-citation:
   type: article
-  title: "Bridging Agent-Based Models and Data with Smore.jl"
+  title: "Bridging Agent-Based Models and Data through Mechanistic Surrogates with Smore.jl"
   authors:
     - family-names: "Bergman"
       given-names: "Daniel R."
